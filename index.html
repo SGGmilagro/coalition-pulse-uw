@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Coalition Pulse — Underwriter Workspace</title>
+<style>
+  :root {
+    --navy-deep: #0a1628;
+    --navy: #0f2542;
+    --navy-light: #1a3258;
+    --coral: #ff6b5b;
+    --coral-soft: #ff8a7d;
+    --teal: #00d4aa;
+    --amber: #f5a623;
+    --red: #ff4d4f;
+    --text: #e8eef5;
+    --text-dim: #8a9ab0;
+    --border: #1f3354;
+    --bg-card: #0f2542;
+    --bg-card-hover: #16304f;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif;
+    background: var(--navy-deep);
+    color: var(--text);
+    height: 100vh;
+    overflow: hidden;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  /* TOP BAR */
+  .topbar {
+    height: 56px;
+    background: var(--navy);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+    gap: 24px;
+  }
+  .logo {
+    display: flex; align-items: center; gap: 10px;
+    font-weight: 700; font-size: 16px; letter-spacing: 0.3px;
+  }
+  .logo .dot {
+    width: 10px; height: 10px; background: var(--coral); border-radius: 50%;
+    box-shadow: 0 0 12px var(--coral);
+    animation: pulse-glow 2s ease-in-out infinite;
+  }
+  @keyframes pulse-glow {
+    0%, 100% { box-shadow: 0 0 8px var(--coral); }
+    50% { box-shadow: 0 0 18px var(--coral), 0 0 30px rgba(255,107,91,0.3); }
+  }
+  .topbar-status { color: var(--text-dim); font-size: 13px; }
+  .topbar-status strong { color: var(--text); font-weight: 600; }
+  .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 16px; }
+  .pill {
+    background: var(--navy-light); border: 1px solid var(--border);
+    padding: 6px 12px; border-radius: 999px; font-size: 12px; color: var(--text-dim);
+  }
+  .pill .badge { color: var(--coral); font-weight: 700; }
+  .avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--coral), var(--coral-soft));
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 12px; color: var(--navy-deep);
+    cursor: pointer;
+  }
+
+  /* MAIN LAYOUT */
+  .layout {
+    display: grid;
+    grid-template-columns: 300px 1fr 400px;
+    height: calc(100vh - 56px);
+    overflow: hidden;
+  }
+
+  /* SIDEBAR */
+  .sidebar {
+    background: var(--navy);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+  }
+  .sidebar-header {
+    padding: 16px 20px 12px;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0;
+    background: var(--navy);
+    z-index: 1;
+  }
+  .sidebar-title {
+    font-size: 11px; font-weight: 700; letter-spacing: 1.2px;
+    color: var(--text-dim); text-transform: uppercase;
+  }
+  .sidebar-count {
+    background: var(--coral); color: var(--navy-deep);
+    font-size: 11px; font-weight: 700;
+    padding: 2px 8px; border-radius: 999px;
+  }
+
+  .submission {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.15s;
+    border-left: 3px solid transparent;
+  }
+  .submission:hover { background: var(--bg-card-hover); }
+  .submission.active {
+    background: var(--bg-card-hover);
+    border-left-color: var(--coral);
+  }
+  .submission-head {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 6px;
+  }
+  .submission-name { font-weight: 600; font-size: 14px; }
+  .submission-score {
+    font-size: 12px; font-weight: 700;
+    padding: 2px 7px; border-radius: 4px;
+  }
+  .score-high { background: rgba(0,212,170,0.15); color: var(--teal); }
+  .score-mid  { background: rgba(245,166,35,0.15); color: var(--amber); }
+  .score-disc { background: rgba(255,77,79,0.15);  color: var(--red); }
+
+  .submission-meta {
+    font-size: 12px; color: var(--text-dim);
+    display: flex; gap: 8px;
+  }
+  .submission-meta span + span::before {
+    content: "·"; margin: 0 6px; color: var(--border);
+  }
+  .submission-status {
+    display: inline-block;
+    margin-top: 8px;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.5px;
+    padding: 2px 6px; border-radius: 3px;
+    text-transform: uppercase;
+  }
+  .status-auto        { background: rgba(0,212,170,0.2); color: var(--teal); }
+  .status-referral    { background: rgba(245,166,35,0.2); color: var(--amber); }
+  .status-discrepancy { background: rgba(255,77,79,0.2);  color: var(--red); }
+
+  /* DETAIL VIEW */
+  .detail {
+    overflow-y: auto;
+    padding: 24px 32px;
+    background: var(--navy-deep);
+  }
+  .detail-header {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    margin-bottom: 20px; padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .detail-title { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+  .detail-subtitle { color: var(--text-dim); font-size: 13px; }
+  .detail-meta-row {
+    display: flex; gap: 24px; flex-wrap: wrap;
+    margin-top: 12px;
+    color: var(--text-dim); font-size: 12px;
+  }
+  .detail-meta-row span strong { color: var(--text); font-weight: 600; }
+
+  .score-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 20px;
+    min-width: 190px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+  .score-label {
+    font-size: 10px; font-weight: 700; letter-spacing: 1.2px;
+    color: var(--text-dim); text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .score-value {
+    font-size: 42px; font-weight: 800; line-height: 1;
+    color: var(--amber);
+  }
+  .score-band { font-size: 11px; margin-top: 8px; color: var(--text-dim); }
+  .score-band strong { color: var(--amber); }
+
+  .section {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .section-title {
+    font-size: 11px; font-weight: 700; letter-spacing: 1.2px;
+    color: var(--text-dim); text-transform: uppercase;
+    margin-bottom: 14px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .section-title-right { margin-left: auto; }
+
+  .ai-badge {
+    background: var(--coral); color: var(--navy-deep);
+    font-size: 9px; font-weight: 800;
+    padding: 2px 6px; border-radius: 3px;
+    letter-spacing: 0.5px;
+  }
+  .human-badge {
+    background: var(--teal); color: var(--navy-deep);
+    font-size: 9px; font-weight: 800;
+    padding: 2px 6px; border-radius: 3px;
+    letter-spacing: 0.5px;
+  }
+
+  .risk-list { list-style: none; }
+  .risk-item {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+    display: flex; gap: 12px;
+  }
+  .risk-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .risk-num {
+    background: var(--navy-light);
+    color: var(--coral);
+    width: 24px; height: 24px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .risk-body { flex: 1; font-size: 13px; }
+  .risk-signal { font-weight: 600; margin-bottom: 2px; }
+  .risk-source {
+    font-size: 11px; color: var(--text-dim);
+    font-family: 'SF Mono', Menlo, monospace;
+    margin-top: 3px;
+  }
+
+  .discrepancy-alert {
+    background: rgba(255,77,79,0.08);
+    border: 1px solid rgba(255,77,79,0.3);
+    border-left: 3px solid var(--red);
+    border-radius: 6px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+  }
+  .discrepancy-alert .alert-label {
+    font-size: 11px; font-weight: 700; letter-spacing: 1px;
+    color: var(--red); text-transform: uppercase;
+    margin-bottom: 8px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .discrepancy-alert .alert-text { font-size: 13px; line-height: 1.6; }
+  .label-inline { font-weight: 700; color: var(--coral-soft); }
+
+  .recommendation {
+    background: linear-gradient(135deg, rgba(255,107,91,0.07), rgba(0,212,170,0.04));
+    border: 1px solid rgba(255,107,91,0.2);
+    border-radius: 8px;
+    padding: 18px 20px;
+  }
+  .rec-label {
+    font-size: 10px; font-weight: 700; letter-spacing: 1.2px;
+    color: var(--text-dim); text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .rec-action {
+    font-size: 18px; font-weight: 700;
+    color: var(--amber);
+    margin-bottom: 10px;
+  }
+  .rec-body { font-size: 13px; color: var(--text-dim); }
+  .sub-codes {
+    display: flex; gap: 6px; flex-wrap: wrap;
+    margin-top: 12px;
+  }
+  .sub-code {
+    background: var(--navy);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'SF Mono', Menlo, monospace;
+    font-size: 11px; font-weight: 600;
+    padding: 4px 8px; border-radius: 4px;
+  }
+
+  .actions-bar {
+    display: flex; gap: 10px; margin-top: 16px;
+    padding-top: 16px; border-top: 1px solid var(--border);
+  }
+  .btn {
+    flex: 1;
+    padding: 10px 14px;
+    border-radius: 6px;
+    font-size: 13px; font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.15s;
+    text-align: center;
+  }
+  .btn-primary { background: var(--coral); color: var(--navy-deep); }
+  .btn-primary:hover { background: var(--coral-soft); }
+  .btn-secondary {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+  .btn-secondary:hover { background: var(--bg-card-hover); }
+  .btn-override {
+    background: transparent;
+    border: 1px solid var(--coral);
+    color: var(--coral);
+  }
+  .btn-override:hover { background: rgba(255,107,91,0.1); }
+
+  /* PULSE CHAT PANEL */
+  .pulse-panel {
+    background: var(--navy);
+    border-left: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  .pulse-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .pulse-title {
+    display: flex; align-items: center; gap: 10px;
+    font-weight: 700; font-size: 14px;
+  }
+  .pulse-title .dot {
+    width: 8px; height: 8px; background: var(--teal); border-radius: 50%;
+    box-shadow: 0 0 8px var(--teal);
+  }
+  .pulse-status {
+    font-size: 11px; color: var(--teal);
+    background: rgba(0,212,170,0.1);
+    border: 1px solid rgba(0,212,170,0.2);
+    padding: 3px 8px; border-radius: 999px;
+  }
+  .pulse-tabs {
+    display: flex; border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .pulse-tab {
+    flex: 1;
+    padding: 12px 16px;
+    font-size: 12px; font-weight: 600;
+    color: var(--text-dim);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.15s;
+  }
+  .pulse-tab.active { color: var(--coral); border-bottom-color: var(--coral); }
+  .pulse-tab:hover:not(.active) { color: var(--text); }
+
+  .pulse-body {
+    flex: 1;
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+  .pulse-iframe {
+    width: 100%; height: 100%;
+    border: none;
+    flex: 1;
+  }
+
+  /* Placeholder cards for agent panels */
+  .agent-placeholder {
+    padding: 24px 20px;
+    display: flex; flex-direction: column;
+    height: 100%;
+  }
+  .agent-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .agent-card-icon {
+    font-size: 24px; margin-bottom: 10px;
+  }
+  .agent-card-title {
+    font-size: 14px; font-weight: 700; margin-bottom: 6px;
+  }
+  .agent-card-desc {
+    font-size: 12px; color: var(--text-dim); line-height: 1.6; margin-bottom: 14px;
+  }
+  .agent-launch-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--coral); color: var(--navy-deep);
+    padding: 9px 16px;
+    border-radius: 6px;
+    font-size: 12px; font-weight: 700;
+    text-decoration: none;
+    transition: background 0.15s;
+    border: none; cursor: pointer;
+  }
+  .agent-launch-btn:hover { background: var(--coral-soft); }
+  .agent-launch-btn.disabled {
+    background: var(--navy-light);
+    color: var(--text-dim);
+    cursor: default;
+  }
+  .embed-instructions {
+    background: var(--navy-deep);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 14px 16px;
+    font-size: 12px; line-height: 1.8;
+    color: var(--text-dim);
+  }
+  .embed-instructions code {
+    background: var(--navy-light);
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-family: 'SF Mono', Menlo, monospace;
+    font-size: 11px;
+    color: var(--coral);
+  }
+  .embed-instructions strong { color: var(--text); }
+
+  /* Workflow architecture card */
+  .arch-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    font-size: 12px; line-height: 1.8;
+  }
+  .arch-layer {
+    margin-bottom: 14px; padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .arch-layer:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+  .arch-layer-label {
+    font-size: 10px; font-weight: 700; letter-spacing: 1px;
+    text-transform: uppercase; color: var(--coral);
+    margin-bottom: 6px;
+  }
+  .arch-layer-title { font-weight: 600; margin-bottom: 4px; }
+  .arch-layer-desc { color: var(--text-dim); }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--navy-light); }
+</style>
+</head>
+<body>
+
+<!-- ===== CONFIG: paste URLs here when ready ===== -->
+<script>
+  const CONFIG = {
+    copilotEmbedUrl: '',   // Paste Rashad's Copilot Studio iframe src here
+    geminiShareUrl:  '',   // Paste Google AI Studio share URL here
+  };
+</script>
+
+<!-- TOP BAR -->
+<header class="topbar">
+  <div class="logo">
+    <span class="dot"></span>
+    Coalition Pulse
+  </div>
+  <div class="topbar-status">
+    <strong>Aisha Khan</strong> · Associate Cyber Underwriter · San Francisco
+  </div>
+  <div class="topbar-right">
+    <span class="pill"><span class="badge">14</span>&nbsp;in queue today</span>
+    <span class="pill">Bound <span class="badge">5</span> / 12–15 target</span>
+    <div class="avatar" title="Aisha Khan">AK</div>
+  </div>
+</header>
+
+<!-- MAIN LAYOUT -->
+<div class="layout">
+
+  <!-- SIDEBAR: SUBMISSION INBOX -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <span class="sidebar-title">Submission Inbox</span>
+      <span class="sidebar-count">14</span>
+    </div>
+
+    <div class="submission active" data-id="aurora">
+      <div class="submission-head">
+        <span class="submission-name">Aurora HealthTech</span>
+        <span class="submission-score score-mid">62</span>
+      </div>
+      <div class="submission-meta"><span>Healthcare SaaS</span><span>$5M</span></div>
+      <span class="submission-status status-referral">Referral</span>
+    </div>
+
+    <div class="submission" data-id="northwind">
+      <div class="submission-head">
+        <span class="submission-name">Northwind Logistics</span>
+        <span class="submission-score score-high">82</span>
+      </div>
+      <div class="submission-meta"><span>Manufacturing</span><span>$1M</span></div>
+      <span class="submission-status status-auto">Auto-Bound</span>
+    </div>
+
+    <div class="submission" data-id="fairmont">
+      <div class="submission-head">
+        <span class="submission-name">Fairmont &amp; Associates</span>
+        <span class="submission-score score-disc">78</span>
+      </div>
+      <div class="submission-meta"><span>Legal Services</span><span>$2M</span></div>
+      <span class="submission-status status-discrepancy">Discrepancy</span>
+    </div>
+
+    <div class="submission" data-id="beacon">
+      <div class="submission-head">
+        <span class="submission-name">Beacon Analytics Co.</span>
+        <span class="submission-score score-high">79</span>
+      </div>
+      <div class="submission-meta"><span>FinTech</span><span>$3M</span></div>
+      <span class="submission-status status-auto">Auto-Bound</span>
+    </div>
+
+    <div class="submission" data-id="stellar">
+      <div class="submission-head">
+        <span class="submission-name">Stellar Retail Group</span>
+        <span class="submission-score score-mid">68</span>
+      </div>
+      <div class="submission-meta"><span>E-Commerce</span><span>$4M</span></div>
+      <span class="submission-status status-referral">Referral</span>
+    </div>
+
+    <div class="submission" data-id="westwood">
+      <div class="submission-head">
+        <span class="submission-name">Westwood K-12 District</span>
+        <span class="submission-score score-mid">55</span>
+      </div>
+      <div class="submission-meta"><span>Education</span><span>$1.5M</span></div>
+      <span class="submission-status status-referral">Referral</span>
+    </div>
+
+    <div class="submission" data-id="vector">
+      <div class="submission-head">
+        <span class="submission-name">Vector AI Labs</span>
+        <span class="submission-score score-high">85</span>
+      </div>
+      <div class="submission-meta"><span>AI/ML Startup</span><span>$2M</span></div>
+      <span class="submission-status status-auto">Auto-Bound</span>
+    </div>
+  </aside>
+
+  <!-- MAIN: SUBMISSION DETAIL -->
+  <main class="detail" id="detail-panel">
+
+    <!-- AURORA (default view) -->
+    <div id="view-aurora">
+      <div class="detail-header">
+        <div>
+          <h1 class="detail-title">Aurora HealthTech</h1>
+          <p class="detail-subtitle">Healthcare SaaS · Clinical Workflow Platform · NAICS 541512</p>
+          <div class="detail-meta-row">
+            <span><strong>Revenue:</strong> $35M</span>
+            <span><strong>Headcount:</strong> 180</span>
+            <span><strong>Requested:</strong> $5M Cyber (1st + 3rd Party)</span>
+            <span><strong>Broker:</strong> Marsh McLennan</span>
+          </div>
+        </div>
+        <div class="score-card">
+          <div class="score-label">Cyber Posture Score</div>
+          <div class="score-value">62</div>
+          <div class="score-band">Band: <strong>Acceptable (50–74)</strong></div>
+        </div>
+      </div>
+
+      <!-- DISCREPANCY ALERT -->
+      <div class="discrepancy-alert">
+        <div class="alert-label">
+          ⚠ Application vs. Reality Flag
+          <span class="ai-badge">AUTO</span>
+        </div>
+        <div class="alert-text">
+          <span class="label-inline">Applicant attested:</span> "MFA enforced on all accounts including admin tier."<br>
+          <span class="label-inline">Coalition Control scan:</span> Admin tier MFA not detected on the SSO Identity Provider. Discrepancy requires broker clarification before bind.
+        </div>
+      </div>
+
+      <!-- TOP 5 RISK SIGNALS -->
+      <div class="section">
+        <div class="section-title">
+          Top 5 Risk Signals
+          <span class="ai-badge">COALITION PULSE</span>
+        </div>
+        <ul class="risk-list">
+          <li class="risk-item">
+            <span class="risk-num">1</span>
+            <div class="risk-body">
+              <div class="risk-signal">Admin tier MFA not enforced</div>
+              <div>Elevates risk of credential compromise on privileged accounts</div>
+              <div class="risk-source">Source: Coalition Control scan</div>
+            </div>
+          </li>
+          <li class="risk-item">
+            <span class="risk-num">2</span>
+            <div class="risk-body">
+              <div class="risk-signal">Exposed RDP on prod-bastion-01</div>
+              <div>Port 3389 visible to public internet — high-frequency ransomware entry point</div>
+              <div class="risk-source">Source: Coalition Control scan</div>
+            </div>
+          </li>
+          <li class="risk-item">
+            <span class="risk-num">3</span>
+            <div class="risk-body">
+              <div class="risk-signal">DMARC policy at p=none (monitoring only)</div>
+              <div>Allows attackers to spoof Aurora's domain in BEC and phishing attacks</div>
+              <div class="risk-source">Source: Coalition Control scan</div>
+            </div>
+          </li>
+          <li class="risk-item">
+            <span class="risk-num">4</span>
+            <div class="risk-body">
+              <div class="risk-signal">Backups not air-gapped (single AWS region)</div>
+              <div>Vulnerable to modern ransomware patterns targeting backup infrastructure</div>
+              <div class="risk-source">Source: Application attestation</div>
+            </div>
+          </li>
+          <li class="risk-item">
+            <span class="risk-num">5</span>
+            <div class="risk-body">
+              <div class="risk-signal">Healthcare SaaS industry baseline</div>
+              <div>Above-average BEC and ransomware claims frequency in 2024–2025 cohort</div>
+              <div class="risk-source">Source: Coalition portfolio data</div>
+            </div>
+          </li>
+        </ul>
+      </div>
+
+      <!-- RECOMMENDED ACTION -->
+      <div class="section">
+        <div class="section-title">
+          Recommended Action
+          <span class="ai-badge">COALITION PULSE</span>
+          <span class="section-title-right human-badge">UNDERWRITER REVIEW</span>
+        </div>
+        <div class="recommendation">
+          <div class="rec-label">Branch B — Referral</div>
+          <div class="rec-action">Bind with Subjectivities</div>
+          <div class="rec-body">Premium uplift recommended in the 8–12% range above clean baseline for the segment. Limit reduction to $2M (max for Healthcare SaaS SMB segment) recommended.</div>
+          <div class="sub-codes">
+            <span class="sub-code">SUB-MFA-01</span>
+            <span class="sub-code">SUB-PATCH-02</span>
+            <span class="sub-code">SUB-EMAIL-01</span>
+            <span class="sub-code">SUB-BAK-01</span>
+          </div>
+        </div>
+        <div class="actions-bar">
+          <button class="btn btn-primary">Sign &amp; Bind</button>
+          <button class="btn btn-secondary">Edit Memo</button>
+          <button class="btn btn-override">Override</button>
+        </div>
+      </div>
+
+      <!-- BROKER PUSHBACK -->
+      <div class="section">
+        <div class="section-title">
+          Broker Pushback Prediction
+          <span class="ai-badge">COALITION PULSE</span>
+        </div>
+        <ul style="padding-left: 18px; font-size: 13px; color: var(--text-dim);">
+          <li style="margin-bottom: 8px;"><span style="color:var(--text)">Premium uplift</span> — broker will argue controls are "in the roadmap" and request flat pricing</li>
+          <li><span style="color:var(--text)">7-day RDP closure window</span> — broker may push for 30 days; hold the 7-day window for internet-facing services</li>
+        </ul>
+      </div>
+    </div><!-- /view-aurora -->
+
+    <!-- PLACEHOLDER for other submissions (not the demo focus) -->
+    <div id="view-other" style="display:none;">
+      <div style="display:flex; align-items:center; justify-content:center; height:60vh; flex-direction:column; gap:12px; color:var(--text-dim);">
+        <div style="font-size:32px; opacity:0.3;">📋</div>
+        <div id="view-other-name" style="font-size:18px; font-weight:700; color:var(--text);"></div>
+        <div style="font-size:13px;">Submission details not loaded — select Aurora HealthTech to view the full analysis</div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- RIGHT: PULSE ASSISTANT PANEL -->
+  <aside class="pulse-panel">
+    <div class="pulse-header">
+      <div class="pulse-title">
+        <span class="dot"></span>
+        Pulse Assistant
+      </div>
+      <span class="pulse-status" id="pulse-status-badge">● Live</span>
+    </div>
+
+    <div class="pulse-tabs">
+      <button class="pulse-tab active" onclick="showTab('chat', this)">Chat Briefing</button>
+      <button class="pulse-tab" onclick="showTab('workflow', this)">Workflow</button>
+    </div>
+
+    <!-- CHAT TAB -->
+    <div class="pulse-body" id="tab-chat">
+      <iframe
+        id="copilot-iframe"
+        class="pulse-iframe"
+        style="display:none;"
+        allow="microphone"
+      ></iframe>
+      <div class="agent-placeholder" id="copilot-placeholder">
+        <div class="agent-card">
+          <div class="agent-card-icon">🤖</div>
+          <div class="agent-card-title">Coalition Pulse — Adjudicator</div>
+          <div class="agent-card-desc">
+            The live Copilot Studio agent that runs the 3-branch underwriting workflow.
+            Ask it to adjudicate Aurora HealthTech, explain a subjectivity code, or draft a broker response.
+          </div>
+          <a id="copilot-launch-btn" href="https://copilotstudio.microsoft.com" target="_blank" class="agent-launch-btn">
+            Open Copilot Studio →
+          </a>
+        </div>
+        <div class="embed-instructions">
+          <strong>To embed the live agent here:</strong><br>
+          1. In Copilot Studio → <code>Publish</code><br>
+          2. Go to <code>Channels → Custom Website</code><br>
+          3. Copy the iframe <code>src</code> URL<br>
+          4. Paste it into <code>CONFIG.copilotEmbedUrl</code> at the top of this file
+        </div>
+      </div>
+    </div>
+
+    <!-- WORKFLOW TAB -->
+    <div class="pulse-body" id="tab-workflow" style="display:none;">
+      <div class="agent-placeholder">
+        <div class="agent-card">
+          <div class="agent-card-icon">✨</div>
+          <div class="agent-card-title">Briefing Card Generator</div>
+          <div class="agent-card-desc">
+            Paste a raw submission into this Google AI Studio prompt and get a 60-second structured briefing card for Aurora or any other account.
+          </div>
+          <a id="gemini-launch-btn" href="#" target="_blank" class="agent-launch-btn disabled" id="gemini-btn">
+            Open in Google AI Studio →
+          </a>
+        </div>
+
+        <div class="arch-card">
+          <div class="arch-layer">
+            <div class="arch-layer-label">Layer 1 — Briefing Card</div>
+            <div class="arch-layer-title">Google AI Studio (Gemini)</div>
+            <div class="arch-layer-desc">Aisha pastes a submission → gets a structured 60-second briefing card with risk flags and coverage context.</div>
+          </div>
+          <div class="arch-layer">
+            <div class="arch-layer-label">Layer 2 — Adjudicator</div>
+            <div class="arch-layer-title">Microsoft Copilot Studio</div>
+            <div class="arch-layer-desc">3-branch workflow: Auto-Bind · Referral · Discrepancy. Outputs recommended action, subjectivity codes, and broker pushback prediction.</div>
+          </div>
+          <div class="arch-layer">
+            <div class="arch-layer-label">Shared Knowledge</div>
+            <div class="arch-layer-title">Coalition Intelligence</div>
+            <div class="arch-layer-desc">
+              · Coalition Appetite Guide<br>
+              · Subjectivity Library<br>
+              · Coalition Control scan output<br>
+              · Active Data Graph (breach + dark web)
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </aside>
+</div>
+
+<script>
+  // ── Tab switching ──────────────────────────────────────────────
+  function showTab(name, btn) {
+    document.querySelectorAll('.pulse-tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-chat').style.display     = name === 'chat'     ? 'flex' : 'none';
+    document.getElementById('tab-workflow').style.display = name === 'workflow'  ? 'flex' : 'none';
+  }
+
+  // ── Sidebar row selection ──────────────────────────────────────
+  document.querySelectorAll('.submission').forEach(el => {
+    el.addEventListener('click', () => {
+      document.querySelectorAll('.submission').forEach(s => s.classList.remove('active'));
+      el.classList.add('active');
+      const id = el.dataset.id;
+      if (id === 'aurora') {
+        document.getElementById('view-aurora').style.display = 'block';
+        document.getElementById('view-other').style.display  = 'none';
+      } else {
+        document.getElementById('view-aurora').style.display = 'none';
+        document.getElementById('view-other').style.display  = 'block';
+        document.getElementById('view-other-name').textContent =
+          el.querySelector('.submission-name').textContent;
+      }
+    });
+  });
+
+  // ── Wire up agent embeds from CONFIG ──────────────────────────
+  (function applyConfig() {
+    // Copilot Studio
+    if (CONFIG.copilotEmbedUrl) {
+      const iframe = document.getElementById('copilot-iframe');
+      iframe.src = CONFIG.copilotEmbedUrl;
+      iframe.style.display = 'flex';
+      document.getElementById('copilot-placeholder').style.display = 'none';
+    }
+
+    // Google AI Studio
+    const geminiBtn = document.getElementById('gemini-launch-btn');
+    if (CONFIG.geminiShareUrl) {
+      geminiBtn.href = CONFIG.geminiShareUrl;
+      geminiBtn.classList.remove('disabled');
+    }
+  })();
+</script>
+
+</body>
+</html>
